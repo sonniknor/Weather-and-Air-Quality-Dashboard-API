@@ -7,7 +7,6 @@ import (
 
 	"assignment-2/internal/api"
 	"assignment-2/internal/database"
-	"assignment-2/internal/models"
 )
 
 func main() {
@@ -19,9 +18,9 @@ func main() {
 
 	// 2. START DATABASEN:
 	// Vi kaller funksjonen vi lagde i firebaseinit.go
-	client, err := database.GetFirebaseClient()
-	if err != nil {
-		log.Fatalf("Klarte ikke starte Firebase: %v", err) // Avslutter programmet hvis DB feiler
+	client, errDb := database.GetFirebaseClient()
+	if errDb != nil {
+		log.Fatalf("Klarte ikke starte Firebase: %v", errDb) // Avslutter programmet hvis DB feiler
 	}
 	// defer sørger for at forbindelsen til databasen lukkes pent når serveren (main) skrus av.
 	defer client.Close()
@@ -55,9 +54,9 @@ func main() {
 	mux.HandleFunc("GET /assignment-2/v1/status/", handleGetStatus)
 
 	log.Printf("Starter server på port %s", port)
-	err := http.ListenAndServe(":"+port, mux)
-	if err != nil {
-		log.Fatalf("Kunne ikke starte server: %v", err)
+	errSrv := http.ListenAndServe(":"+port, mux)
+	if errSrv != nil {
+		log.Fatalf("Kunne ikke starte server: %v", errSrv)
 	}
 }
 
