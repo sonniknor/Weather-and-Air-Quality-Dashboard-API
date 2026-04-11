@@ -36,8 +36,8 @@ func main() {
 	mux := http.NewServeMux()
 
 	// Registrations endpoints
-	mux.HandleFunc("POST /assignment-2/v1/registrations/", handlePostRegistration)
-	mux.HandleFunc("GET /assignment-2/v1/registrations/{id}", handleGetRegistration)
+	mux.HandleFunc("POST /assignment-2/v1/registrations/", h.HandlePostRegistration)
+	mux.HandleFunc("GET /assignment-2/v1/registrations/{id}", h.HandleGetRegistration)
 	mux.HandleFunc("GET /assignment-2/v1/registrations/", handleGetAllRegistrations)
 	mux.HandleFunc("PUT /assignment-2/v1/registrations/{id}", handlePutRegistration)
 	mux.HandleFunc("DELETE /assignment-2/v1/registrations/{id}", handleDeleteRegistration)
@@ -63,7 +63,6 @@ func main() {
 
 // Dummy handlers (Disse bør ligge i internal/api)
 
-func handleGetRegistration(w http.ResponseWriter, r *http.Request)     {}
 func handleGetAllRegistrations(w http.ResponseWriter, r *http.Request) {}
 func handlePutRegistration(w http.ResponseWriter, r *http.Request)     {}
 func handleDeleteRegistration(w http.ResponseWriter, r *http.Request) {
