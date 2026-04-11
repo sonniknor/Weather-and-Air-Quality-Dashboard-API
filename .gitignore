@@ -1,0 +1,18 @@
+# Sikkerhet og hemmeligheter
+service-account.json
+.env
+
+# Kompilerte filer
+/server
+*.exe
+*.out
+*.app
+
+# IDE og editor-filer (GoLand, VSCode, etc.)
+.idea/
+.vscode/
+*.iml
+
+# Operativsystem-spesifikke filer
+.DS_Store
+Thumbs.db
