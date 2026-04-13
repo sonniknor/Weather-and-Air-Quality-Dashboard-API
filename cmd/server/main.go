@@ -42,7 +42,7 @@ func main() {
 	mux.HandleFunc("DELETE /assignment-2/v1/registrations/{id}", handleDeleteRegistration)
 
 	// Dashboards endpoint
-	mux.HandleFunc("GET /assignment-2/v1/dashboards/{id}", handleGetDashboard)
+	mux.HandleFunc("GET /assignment-2/v1/dashboards/{id}", h.HandleGetDashboard)
 
 	// Notifications endpoints
 	mux.HandleFunc("POST /assignment-2/v1/notifications/", handlePostNotification)
@@ -67,7 +67,7 @@ func handlePutRegistration(w http.ResponseWriter, r *http.Request)     {}
 func handleDeleteRegistration(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
-func handleGetDashboard(w http.ResponseWriter, r *http.Request)        {}
+
 func handlePostNotification(w http.ResponseWriter, r *http.Request)    {}
 func handleGetNotification(w http.ResponseWriter, r *http.Request)     {}
 func handleGetAllNotifications(w http.ResponseWriter, r *http.Request) {}
