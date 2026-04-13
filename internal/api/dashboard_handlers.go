@@ -1,6 +1,7 @@
 package api
 
 import (
+	"assignment-2/internal/webhooks"
 	"encoding/json"
 	"log"
 	"net/http"
@@ -39,8 +40,11 @@ func (h *Handler) HandleGetDashboard(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// 3. TODO: Her skal vi senere legge inn en sjekk for Webhooks (Notifications)
-	// if dashboard.Features.Temperature > trigger_value { send webhook }
+	/// 3. Skyt ut webhooks til de som abonnerer på dette landet
+	// Dette kjører i bakgrunnen, så brukeren som ba om dashboardet slipper å vente.
+	go func() {
+		webhooks.TriggerNotifications(h.DB, dashboard)
+	}()
 
 	// 4. Returner det ferdige Dashboardet til brukeren
 	w.Header().Set("Content-Type", "application/json")
