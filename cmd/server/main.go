@@ -60,6 +60,13 @@ func main() {
 	}
 }
 
+// Notification representerer en registrert webhook
+type Notification struct {
+	ID      string `json:"id" firestore:"id"`
+	URL     string `json:"url" firestore:"url"`         // URL-en vi skal sende data til
+	Country string `json:"country" firestore:"country"` // ISO-koden til landet de vil overvåke
+}
+
 // Dummy handlers (Disse bør ligge i internal/api)
 
 func handlePostNotification(w http.ResponseWriter, r *http.Request)    {}
