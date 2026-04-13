@@ -51,7 +51,7 @@ func main() {
 	mux.HandleFunc("DELETE /assignment-2/v1/notifications/{id}", h.HandleDeleteNotification)
 
 	// Status endpoint
-	mux.HandleFunc("GET /assignment-2/v1/status/", handleGetStatus)
+	mux.HandleFunc("GET /assignment-2/v1/status/", h.HandleGetStatus)
 
 	log.Printf("Starter server på port %s", port)
 	errSrv := http.ListenAndServe(":"+port, mux)
@@ -59,6 +59,3 @@ func main() {
 		log.Fatalf("Kunne ikke starte server: %v", errSrv)
 	}
 }
-
-// Dummy handlers (Disse bør ligge i internal/api)
-func handleGetStatus(w http.ResponseWriter, r *http.Request) {}
