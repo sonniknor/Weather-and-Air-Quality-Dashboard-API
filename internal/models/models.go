@@ -49,3 +49,10 @@ type CoordinatesData struct {
 	Latitude  float64 `json:"latitude"`
 	Longitude float64 `json:"longitude"`
 }
+
+// Notification representerer en registrert webhook
+type Notification struct {
+	ID      string `json:"id" firestore:"id"`
+	URL     string `json:"url" firestore:"url"`         // URL-en vi skal sende data til
+	Country string `json:"country" firestore:"country"` // ISO-koden til landet de vil overvåke
+}
