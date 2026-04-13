@@ -61,9 +61,4 @@ func main() {
 }
 
 // Dummy handlers (Disse bør ligge i internal/api)
-
-func handlePostNotification(w http.ResponseWriter, r *http.Request)    {}
-func handleGetNotification(w http.ResponseWriter, r *http.Request)     {}
-func handleGetAllNotifications(w http.ResponseWriter, r *http.Request) {}
-func handleDeleteNotification(w http.ResponseWriter, r *http.Request)  {}
-func handleGetStatus(w http.ResponseWriter, r *http.Request)           {}
+func handleGetStatus(w http.ResponseWriter, r *http.Request) {}
