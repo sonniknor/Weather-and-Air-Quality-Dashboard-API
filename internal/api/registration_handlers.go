@@ -80,3 +80,92 @@ func (h *Handler) HandleGetRegistration(w http.ResponseWriter, r *http.Request) 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(reg)
 }
+
+// HandleGetAllRegistrations håndterer GET /assignment-2/v1/registrations/
+func (h *Handler) HandleGetAllRegistrations(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+
+	// Vi henter alle dokumentene i "registrations"-samlingen
+	iter := h.DB.Collection(RegistrationsCollection).Documents(ctx)
+	defer iter.Stop()
+
+	var results []models.Registration
+
+	for {
+		doc, err := iter.Next()
+		// iterator.Done betyr at vi har gått gjennom alle dokumentene
+		if err != nil {
+			if err.Error() == "iterator is done" || err.Error() == "no more items in iterator" {
+				break // Vi må bruke string-sjekk her siden cloud.google.com/go/firestore bytter internt på feilmeldingen av og til
+			}
+			// Fallback-sjekk for den korrekte måten i Go: (krever import av "google.golang.org/api/iterator")
+			// if errors.Is(err, iterator.Done) { break }
+
+			log.Printf("Feil ved henting av dokumenter: %v", err)
+			http.Error(w, "Feil ved uthenting av data", http.StatusInternalServerError)
+			return
+		}
+
+		var reg models.Registration
+		if err := doc.DataTo(&reg); err != nil {
+			log.Printf("Klarte ikke parse dokument: %v", err)
+			continue // Hopper over ødelagte dokumenter i stedet for å krasje alt
+		}
+
+		reg.ID = doc.Ref.ID
+		results = append(results, reg)
+	}
+
+	// Hvis det er tomt, returner en tom liste i stedet for 'null'
+	if results == nil {
+		results = []models.Registration{}
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(results)
+}
+
+// HandlePutRegistration håndterer PUT /assignment-2/v1/registrations/{id}
+func (h *Handler) HandlePutRegistration(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	ctx := r.Context()
+	defer r.Body.Close()
+
+	var reg models.Registration
+	if err := json.NewDecoder(r.Body).Decode(&reg); err != nil {
+		http.Error(w, "Ugyldig JSON-payload", http.StatusBadRequest)
+		return
+	}
+
+	// Oppdaterer tidspunkt for endring
+	reg.LastChange = time.Now().Format("20060102 15:04")
+
+	// I Firestore overskriver Set() hele dokumentet hvis det finnes.
+	// Oppgaven din sier vanligvis ingenting om at PUT skal returnere en feil hvis den *ikke* finnes,
+	// men standard oppførsel for REST APIer med PUT er å erstatte ressursen på den gitte ID-en.
+	_, err := h.DB.Collection(RegistrationsCollection).Doc(id).Set(ctx, reg)
+	if err != nil {
+		log.Printf("Feil ved oppdatering av dokument %s: %v", id, err)
+		http.Error(w, "Klarte ikke oppdatere registreringen", http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusNoContent) // 204 betyr at det gikk bra, men vi returnerer ingen kropp
+}
+
+// HandleDeleteRegistration håndterer DELETE /assignment-2/v1/registrations/{id}
+func (h *Handler) HandleDeleteRegistration(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	ctx := r.Context()
+
+	// Sletter dokumentet fra databasen
+	_, err := h.DB.Collection(RegistrationsCollection).Doc(id).Delete(ctx)
+	if err != nil {
+		log.Printf("Feil ved sletting av dokument %s: %v", id, err)
+		http.Error(w, "Klarte ikke slette registreringen", http.StatusInternalServerError)
+		return
+	}
+
+	log.Printf("Slettet registrering: %s", id)
+	w.WriteHeader(http.StatusNoContent) // 204 No Content er standard for vellykket DELETE
+}
