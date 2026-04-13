@@ -45,10 +45,10 @@ func main() {
 	mux.HandleFunc("GET /assignment-2/v1/dashboards/{id}", h.HandleGetDashboard)
 
 	// Notifications endpoints
-	mux.HandleFunc("POST /assignment-2/v1/notifications/", handlePostNotification)
-	mux.HandleFunc("GET /assignment-2/v1/notifications/{id}", handleGetNotification)
-	mux.HandleFunc("GET /assignment-2/v1/notifications/", handleGetAllNotifications)
-	mux.HandleFunc("DELETE /assignment-2/v1/notifications/{id}", handleDeleteNotification)
+	mux.HandleFunc("POST /assignment-2/v1/notifications/", h.HandlePostNotification)
+	mux.HandleFunc("GET /assignment-2/v1/notifications/{id}", h.HandleGetNotification)
+	mux.HandleFunc("GET /assignment-2/v1/notifications/", h.HandleGetAllNotifications)
+	mux.HandleFunc("DELETE /assignment-2/v1/notifications/{id}", h.HandleDeleteNotification)
 
 	// Status endpoint
 	mux.HandleFunc("GET /assignment-2/v1/status/", handleGetStatus)
