@@ -42,6 +42,7 @@ func (h *Handler) HandleGetStatus(w http.ResponseWriter, r *http.Request) {
 		resp.Body.Close()
 	}
 
+	// TODO: sjekk status for openaq
 	status := StatusResponse{
 		RestCountriesAPI: rcStatus,
 		MeteoAPI:         meteoStatus,
