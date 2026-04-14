@@ -18,7 +18,7 @@ type OpenAQResponse struct {
 }
 
 func FetchAirQuality(lat, lon float64) (pm25 float64, pm10 float64, level string, err error) {
-	apiKey := os.Getenv("OPENAQ_API_KEY") //TODO hent api key
+	apiKey := os.Getenv("cec7b73b8cb78927bb1ed752eaaf2d099ee0c2d0638796e0a7f50c6f6b84c65a")
 
 	// Søk innenfor 50 km (radius=50000 meter)
 	url := fmt.Sprintf("https://api.openaq.org/v3/locations?coordinates=%f,%f&radius=50000", lat, lon)
