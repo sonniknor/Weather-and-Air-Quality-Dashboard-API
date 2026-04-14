@@ -1,22 +1,42 @@
-FROM golang:1.25
+# --- STAGE 1: Byggesteg (Builder) ---
+FROM golang:1.25 AS builder
 
-LABEL maintainer="din@epost.no"
+LABEL maintainer="sonnikn@stud.ntnu.no"
 LABEL stage=builder
 
-# Main
-WORKDIR /go/src/app/cmd/server
+# Setter arbeidsmappen i containeren
+WORKDIR /app
 
-# Resources
-COPY ./cmd /go/src/app/cmd
-COPY ./internal /go/src/app/internal
-COPY ./go.mod /go/src/app/go.mod
-COPY ./go.sum /go/src/app/go.sum
+# Kopierer go.mod og go.sum først for å utnytte Docker caching
+# Dette gjør at nedlasting av avhengigheter går superraskt neste gang
+COPY go.mod go.sum ./
+RUN go mod download
 
-# Compile binary
-RUN CGO_ENABLED=0 GOOS=linux go build -a -ldflags '-extldflags "-static"' -o server
+# Kopierer inn kildekoden din basert på filstrukturen du har laget
+COPY cmd/ ./cmd/
+COPY internal/ ./internal/
 
-# Port
+# Kompilerer Go-koden til en binærfil.
+# Vi peker direkte på main.go filen din i cmd/server/
+RUN CGO_ENABLED=0 GOOS=linux go build -a -ldflags '-extldflags "-static"' -o server ./cmd/server/main.go
+
+# --- STAGE 2: Kjøresteg (Runtime) ---
+# Vi bruker alpine i stedet for scratch for å få med SSL-sertifikater
+FROM alpine:latest
+
+LABEL maintainer="din@epost.no"
+
+# Installerer sertifikater (Kreves for Firebase, Open-Meteo, OpenAQ etc.)
+RUN apk --no-cache add ca-certificates
+
+# Setter rotmappen som arbeidsmappe
+WORKDIR /
+
+# Kopierer KUN den ferdigkompilerte filen fra "builder"-steget over til dette steget
+COPY --from=builder /app/server .
+
+# Dokumenterer hvilken port appen lytter på
 EXPOSE 8080
 
-# Instantiate binary
+# Starter serveren
 CMD ["./server"]
