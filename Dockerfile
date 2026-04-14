@@ -12,7 +12,7 @@ COPY ./internal /go/src/app/internal
 COPY ./go.mod /go/src/app/go.mod
 
 # Compile binary
-RUN CGO_ENABLED=0 GOOS=linux go build -a -ldflags '-extldflags "-static"' -o main
+RUN CGO_ENABLED=0 GOOS=linux go build -a -ldflags '-extldflags "-static"' -o server
 
 # Port
 EXPOSE 8080
