@@ -26,25 +26,25 @@ func GetFirebaseContext() context.Context {
 func GetFirebaseClient() (*firestore.Client, error) {
 	ctx = GetFirebaseContext()
 
-	// 1. FINN CREDENTIALS:
-	// I skyen (som OpenStack/Heroku) setter vi ofte miljøvariabler i stedet for å laste opp filer.
-	// Her sjekker vi først om miljøvariabelen finnes. Hvis ikke, antar vi at vi kjører lokalt
-	// og leter etter filen "service-account.json" i rotmappen.
-	credFilePath := os.Getenv("FIREBASE_CREDENTIALS")
-	if credFilePath == "" {
-		credFilePath = "./service-account.json"
+	var sa option.ClientOption
+
+	// FINN CREDENTIALS:
+	// Henter det som ligger i miljøvariabelen
+	credData := os.Getenv("FIREBASE_CREDENTIALS")
+
+	if credData != "" {
+		sa = option.WithCredentialsJSON([]byte(credData))
+	} else {
+		sa = option.WithCredentialsFile("./service-account.json")
 	}
 
-	// 2. INITIALISER FIREBASE:
-	// Vi forteller Firebase SDK-en hvor passordfilen vår (credentials) ligger.
-	sa := option.WithCredentialsFile(credFilePath)
 	app, err := firebase.NewApp(ctx, nil, sa)
 	if err != nil {
 		log.Printf("Feil ved initialisering av Firebase App: %v", err)
 		return nil, err
 	}
 
-	// 3. OPPRETT FIRESTORE-KLIENT:
+	// OPPRETT FIRESTORE-KLIENT:
 	// Vi ber Firebase om å gi oss en spesifikk klient for Firestore-databasen.
 	client, err := app.Firestore(ctx)
 	if err != nil {
