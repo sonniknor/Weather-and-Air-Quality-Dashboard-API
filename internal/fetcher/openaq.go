@@ -3,17 +3,23 @@ package fetcher
 import (
 	"encoding/json"
 	"fmt"
+	"log"
 	"net/http"
 	"os"
 	"time"
 )
 
+// OpenAQ v3 JSON-formatet
 type OpenAQResponse struct {
 	Results []struct {
-		Parameters []struct {
-			Parameter string  `json:"parameter"`
-			Value     float64 `json:"lastValue"` // Forenklet for OpenAQ v3
-		} `json:"parameters"`
+		Sensors []struct {
+			Parameter struct {
+				Name string `json:"name"`
+			} `json:"parameter"`
+			Latest struct {
+				Value float64 `json:"value"`
+			} `json:"latest"`
+		} `json:"sensors"`
 	} `json:"results"`
 }
 
@@ -24,8 +30,12 @@ func FetchAirQuality(lat, lon float64) (pm25 float64, pm10 float64, level string
 	url := fmt.Sprintf("https://api.openaq.org/v3/locations?coordinates=%f,%f&radius=50000", lat, lon)
 
 	req, _ := http.NewRequest("GET", url, nil)
+
+	// Sjekk om API-nøkkel finnes, gi en advarsel hvis ikke.
 	if apiKey != "" {
 		req.Header.Set("X-API-Key", apiKey)
+	} else {
+		log.Println("ADVARSEL: OPENAQ_API_KEY er ikke satt! Dette API-et krever ofte en nøkkel.")
 	}
 
 	client := &http.Client{Timeout: 5 * time.Second}
@@ -44,24 +54,24 @@ func FetchAirQuality(lat, lon float64) (pm25 float64, pm10 float64, level string
 		return -1, -1, "unknown", err
 	}
 
-	// Sjekker om det finnes stasjoner i det hele tatt
+	// Sjekker om det finnes målestasjoner i dette området i det hele tatt
 	if len(data.Results) == 0 {
 		return -1, -1, "unknown", nil
 	}
 
-	// Forenklet aggregering (tar første stasjonens verdier for demonstrasjon)
-	// I en fullverdig løsning bør dere loope gjennom alle stasjoner og finne snittet
 	pm25, pm10 = -1, -1
-	for _, param := range data.Results[0].Parameters {
-		if param.Parameter == "pm25" {
-			pm25 = param.Value
+
+	// OPPDATERT: Looper gjennom "Sensors" i stedet for "Parameters"
+	for _, sensor := range data.Results[0].Sensors {
+		if sensor.Parameter.Name == "pm25" || sensor.Parameter.Name == "pm2.5" {
+			pm25 = sensor.Latest.Value
 		}
-		if param.Parameter == "pm10" {
-			pm10 = param.Value
+		if sensor.Parameter.Name == "pm10" {
+			pm10 = sensor.Latest.Value
 		}
 	}
 
-	level = calculateEPAQuality(pm25) // Implementert hjelpefunksjon under
+	level = calculateEPAQuality(pm25)
 
 	return pm25, pm10, level, nil
 }
