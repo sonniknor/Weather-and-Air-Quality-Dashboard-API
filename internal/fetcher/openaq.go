@@ -9,33 +9,28 @@ import (
 	"time"
 )
 
-// OpenAQ v3 JSON-formatet
+// OpenAQ v2 JSON-formatet (Mye enklere og støtter 50km radius)
 type OpenAQResponse struct {
 	Results []struct {
-		Sensors []struct {
-			Parameter struct {
-				Name string `json:"name"`
-			} `json:"parameter"`
-			Latest struct {
-				Value float64 `json:"value"`
-			} `json:"latest"`
-		} `json:"sensors"`
+		Measurements []struct {
+			Parameter string  `json:"parameter"`
+			Value     float64 `json:"value"`
+		} `json:"measurements"`
 	} `json:"results"`
 }
 
 func FetchAirQuality(lat, lon float64) (pm25 float64, pm10 float64, level string, err error) {
 	apiKey := os.Getenv("OPENAQ_API_KEY")
 
-	// Søk innenfor 50 km (radius=50000 meter)
-	url := fmt.Sprintf("https://api.openaq.org/v3/locations?coordinates=%f,%f&radius=50000", lat, lon)
+	// Bruker v2/latest som faktisk støtter 50000 meter radius og returnerer verdiene direkte
+	url := fmt.Sprintf("https://api.openaq.org/v2/latest?coordinates=%f,%f&radius=50000", lat, lon)
 
 	req, _ := http.NewRequest("GET", url, nil)
 
-	// Sjekk om API-nøkkel finnes, gi en advarsel hvis ikke.
 	if apiKey != "" {
 		req.Header.Set("X-API-Key", apiKey)
 	} else {
-		log.Println("ADVARSEL: OPENAQ_API_KEY er ikke satt! Dette API-et krever ofte en nøkkel.")
+		log.Println("ADVARSEL: OPENAQ_API_KEY er ikke satt! Dette kan gi rate-limits.")
 	}
 
 	client := &http.Client{Timeout: 5 * time.Second}
@@ -54,20 +49,20 @@ func FetchAirQuality(lat, lon float64) (pm25 float64, pm10 float64, level string
 		return -1, -1, "unknown", err
 	}
 
-	// Sjekker om det finnes målestasjoner i dette området i det hele tatt
+	// Sjekker om det finnes målestasjoner
 	if len(data.Results) == 0 {
 		return -1, -1, "unknown", nil
 	}
 
 	pm25, pm10 = -1, -1
 
-	// OPPDATERT: Looper gjennom "Sensors" i stedet for "Parameters"
-	for _, sensor := range data.Results[0].Sensors {
-		if sensor.Parameter.Name == "pm25" || sensor.Parameter.Name == "pm2.5" {
-			pm25 = sensor.Latest.Value
+	// Looper gjennom Measurements på den første stasjonen
+	for _, measurement := range data.Results[0].Measurements {
+		if measurement.Parameter == "pm25" || measurement.Parameter == "pm2.5" {
+			pm25 = measurement.Value
 		}
-		if sensor.Parameter.Name == "pm10" {
-			pm10 = sensor.Latest.Value
+		if measurement.Parameter == "pm10" {
+			pm10 = measurement.Value
 		}
 	}
 
@@ -76,7 +71,6 @@ func FetchAirQuality(lat, lon float64) (pm25 float64, pm10 float64, level string
 	return pm25, pm10, level, nil
 }
 
-// Basert på EPA AQI Breakpoints for PM2.5
 func calculateEPAQuality(pm25 float64) string {
 	if pm25 < 0 {
 		return "unknown"
