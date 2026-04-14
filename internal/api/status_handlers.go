@@ -11,6 +11,7 @@ type StatusResponse struct {
 	RestCountriesAPI int    `json:"restcountriesapi"`
 	MeteoAPI         int    `json:"meteoapi"`
 	CurrencyAPI      int    `json:"currencyapi"`
+	OpenAQAPI        int    `json:"openaq_api"`
 	Version          string `json:"version"`
 	Uptime           int64  `json:"uptime"`
 }
@@ -42,11 +43,28 @@ func (h *Handler) HandleGetStatus(w http.ResponseWriter, r *http.Request) {
 		resp.Body.Close()
 	}
 
-	// TODO: sjekk status for openaq
+	// Sjekk OpenAQ
+	openaqStatus := http.StatusInternalServerError
+	req, err := http.NewRequest("GET", "https://api.openaq.org/v3/locations?limit=1", nil)
+	if err == nil {
+		// Hent nøkkel fra miljøvariabel
+		apiKey := os.Getenv("OPENAQ_API_KEY")
+		if apiKey != "" {
+			req.Header.Set("X-API-Key", apiKey)
+		}
+
+		resp, err := client.Do(req)
+		if err == nil {
+			openaqStatus = resp.StatusCode
+			resp.Body.Close()
+		}
+	}
+
 	status := StatusResponse{
 		RestCountriesAPI: rcStatus,
 		MeteoAPI:         meteoStatus,
 		CurrencyAPI:      currStatus,
+		OpenAQAPI:        openaqStatus,
 		Version:          "v1",
 		Uptime:           int64(time.Since(startTime).Seconds()),
 	}
