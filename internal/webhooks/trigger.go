@@ -19,8 +19,7 @@ func TriggerNotifications(db *firestore.Client, dash *models.Dashboard) {
 	ctx := context.Background()
 
 	// 1. Hent ut ALLE notifications fra databasen
-	// For denne oppgaven fungerer en enkel iterering helt fint).
-	iter := db.Collection("notifications").Documents(ctx)
+	iter := db.Collection("notifications").Where("country", "==", dash.IsoCode).Documents(ctx)
 	defer iter.Stop()
 
 	// Gjør dashboardet om til JSON, for dette er meldingen vi skal sende
@@ -40,14 +39,10 @@ func TriggerNotifications(db *firestore.Client, dash *models.Dashboard) {
 		var notif models.Notification
 		doc.DataTo(&notif)
 
-		// 3. Sjekk om denne webhooken bryr seg om DETTE landet
-		if notif.Country == dash.IsoCode {
-			log.Printf("Sender webhook til %s for land %s", notif.URL, dash.IsoCode)
+		log.Printf("Sender webhook til %s for land %s", notif.URL, dash.IsoCode)
 
-			// Fyr av meldingen i en egen "goroutine" (tråd)
-			// slik at serveren vår ikke henger seg opp hvis mottakeren er treg
-			go sendWebhook(notif.URL, payloadBytes)
-		}
+		// Fyr av meldingen i en egen "goroutine" (tråd)
+		go sendWebhook(notif.URL, payloadBytes)
 	}
 }
 
