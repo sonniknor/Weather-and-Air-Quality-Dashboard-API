@@ -3,26 +3,31 @@ package fetcher
 import (
 	"encoding/json"
 	"fmt"
-	"log"
 	"net/http"
 	"os"
 	"time"
 )
 
-// LocationResponse brukes for det første kallet for å finne stasjonens ID
+// LocationResponse oppdatert for å inkludere sensor-metadata slik at vi
+// kan sjekke hva stasjonen faktisk måler før vi velger den.
 type LocationResponse struct {
 	Results []struct {
-		ID int `json:"id"`
+		ID      int `json:"id"`
+		Sensors []struct {
+			Parameter struct {
+				Name string `json:"name"`
+			} `json:"parameter"`
+		} `json:"sensors"`
 	} `json:"results"`
 }
 
-// SensorsResponse brukes for det andre kallet for å hente selve målingene
+// SensorsResponse oppdatert med POINTER (*) på Latest
 type SensorsResponse struct {
 	Results []struct {
 		Parameter struct {
 			Name string `json:"name"`
 		} `json:"parameter"`
-		Latest struct {
+		Latest *struct { // Stjernen her er magien som håndterer 'null' i JSON
 			Value float64 `json:"value"`
 		} `json:"latest"`
 	} `json:"results"`
@@ -32,14 +37,12 @@ func FetchAirQuality(lat, lon float64) (pm25 float64, pm10 float64, level string
 	apiKey := os.Getenv("OPENAQ_API_KEY")
 	client := &http.Client{Timeout: 5 * time.Second}
 
-	// --- STEG 1: Finn nærmeste målestasjon (Maks radius 25000 i v3) ---
+	// --- STEG 1: Finn målestasjoner innenfor 25km ---
 	locUrl := fmt.Sprintf("https://api.openaq.org/v3/locations?coordinates=%f,%f&radius=25000", lat, lon)
 
 	req1, _ := http.NewRequest("GET", locUrl, nil)
 	if apiKey != "" {
 		req1.Header.Set("X-API-Key", apiKey)
-	} else {
-		log.Println("ADVARSEL: OPENAQ_API_KEY er ikke satt!")
 	}
 
 	resp1, err := client.Do(req1)
@@ -57,15 +60,28 @@ func FetchAirQuality(lat, lon float64) (pm25 float64, pm10 float64, level string
 		return -1, -1, "unknown", err
 	}
 
-	// Sjekk om vi faktisk fant en stasjon innenfor 25 km
-	if len(locData.Results) == 0 {
+	var locationID int = -1
+
+	// FEILRETTING 1: Vi ser gjennom stasjonene for å finne den første
+	// som faktisk har en PM2.5 eller PM10 sensor.
+	for _, loc := range locData.Results {
+		for _, sensor := range loc.Sensors {
+			if sensor.Parameter.Name == "pm25" || sensor.Parameter.Name == "pm2.5" || sensor.Parameter.Name == "pm10" {
+				locationID = loc.ID
+				break // Fant en gyldig sensor!
+			}
+		}
+		if locationID != -1 {
+			break // Avbryt ytre løkke også
+		}
+	}
+
+	// Fant ingen stasjoner med PM2.5/PM10 innenfor 25km
+	if locationID == -1 {
 		return -1, -1, "unknown", nil
 	}
 
-	// Vi henter ID-en til den første (og dermed nærmeste) stasjonen
-	locationID := locData.Results[0].ID
-
-	// --- STEG 2: Hent sensor-data for denne spesifikke stasjonen ---
+	// --- STEG 2: Hent sensor-data for den riktige stasjonen ---
 	sensUrl := fmt.Sprintf("https://api.openaq.org/v3/locations/%d/sensors", locationID)
 
 	req2, _ := http.NewRequest("GET", sensUrl, nil)
@@ -90,13 +106,15 @@ func FetchAirQuality(lat, lon float64) (pm25 float64, pm10 float64, level string
 
 	pm25, pm10 = -1, -1
 
-	// Loop gjennom sensorene på stasjonen for å finne PM2.5 og PM10
+	// FEILRETTING 2: Sjekk at 'Latest' faktisk er der (!= nil) før vi henter verdi
 	for _, sensor := range sensData.Results {
-		if sensor.Parameter.Name == "pm25" || sensor.Parameter.Name == "pm2.5" {
-			pm25 = sensor.Latest.Value
-		}
-		if sensor.Parameter.Name == "pm10" {
-			pm10 = sensor.Latest.Value
+		if sensor.Latest != nil { // Unngår falske 0.0 verdier
+			if sensor.Parameter.Name == "pm25" || sensor.Parameter.Name == "pm2.5" {
+				pm25 = sensor.Latest.Value
+			}
+			if sensor.Parameter.Name == "pm10" {
+				pm10 = sensor.Latest.Value
+			}
 		}
 	}
 
