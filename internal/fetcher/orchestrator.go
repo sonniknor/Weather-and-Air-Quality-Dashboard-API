@@ -77,7 +77,7 @@ func BuildDashboard(reg *models.Registration) (*models.Dashboard, error) {
 	}
 
 	// 4. HENT VALUTA
-	if len(reg.TargetCurrencies) > 0 && len(countryData.Currencies) > 0 {
+	if len(reg.Features.TargetCurrencies) > 0 && len(countryData.Currencies) > 0 {
 		var baseCurrency string
 		for key := range countryData.Currencies {
 			baseCurrency = key
@@ -85,7 +85,7 @@ func BuildDashboard(reg *models.Registration) (*models.Dashboard, error) {
 		}
 
 		if baseCurrency != "" {
-			rates, err := FetchCurrencies(baseCurrency, reg.TargetCurrencies)
+			rates, err := FetchCurrencies(baseCurrency, reg.Features.TargetCurrencies)
 			if err == nil {
 				dashboard.Features.TargetCurrencies = rates
 			} else {

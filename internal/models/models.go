@@ -2,22 +2,22 @@ package models
 
 // RegistrationRequest representerer innholdet fra en POST/PUT forespørsel
 type Registration struct {
-	ID               string       `json:"id" firestore:"id"`
-	Country          string       `json:"country,omitempty" firestore:"country,omitempty"`
-	IsoCode          string       `json:"isoCode,omitempty" firestore:"isoCode,omitempty"`
-	Features         FeatureFlags `json:"features" firestore:"features"`
-	TargetCurrencies []string     `json:"targetCurrencies" firestore:"targetCurrencies"`
-	LastChange       string       `json:"lastChange" firestore:"lastChange"` // Format: YYYYMMDD HH:mm
+	ID         string       `json:"id" firestore:"id"`
+	Country    string       `json:"country,omitempty" firestore:"country,omitempty"`
+	IsoCode    string       `json:"isoCode,omitempty" firestore:"isoCode,omitempty"`
+	Features   FeatureFlags `json:"features" firestore:"features"`
+	LastChange string       `json:"lastChange" firestore:"lastChange"` // Format: YYYYMMDD HH:mm
 }
 
 type FeatureFlags struct {
-	Temperature   bool `json:"temperature" firestore:"temperature"`
-	Precipitation bool `json:"precipitation" firestore:"precipitation"`
-	AirQuality    bool `json:"airQuality" firestore:"airQuality"`
-	Capital       bool `json:"capital" firestore:"capital"`
-	Coordinates   bool `json:"coordinates" firestore:"coordinates"`
-	Population    bool `json:"population" firestore:"population"`
-	Area          bool `json:"area" firestore:"area"`
+	Temperature      bool     `json:"temperature" firestore:"temperature"`
+	Precipitation    bool     `json:"precipitation" firestore:"precipitation"`
+	AirQuality       bool     `json:"airQuality" firestore:"airQuality"`
+	Capital          bool     `json:"capital" firestore:"capital"`
+	Coordinates      bool     `json:"coordinates" firestore:"coordinates"`
+	Population       bool     `json:"population" firestore:"population"`
+	Area             bool     `json:"area" firestore:"area"`
+	TargetCurrencies []string `json:"targetCurrencies" firestore:"targetCurrencies"`
 }
 
 // Dashboard representerer en ferdig utfylt dashboard respons
