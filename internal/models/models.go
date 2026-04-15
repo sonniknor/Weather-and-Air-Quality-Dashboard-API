@@ -65,3 +65,25 @@ type Threshold struct {
 	Operator string  `json:"operator" firestore:"operator"`
 	Value    float64 `json:"value" firestore:"value"`
 }
+
+// WebhookPayload er standardformatet for livssyklus-hendelser (REGISTER, CHANGE, DELETE, INVOKE)
+type WebhookPayload struct {
+	ID      string `json:"id"`
+	Country string `json:"country"`
+	Event   string `json:"event"`
+	Time    string `json:"time"`
+}
+
+// ThresholdDetails inneholder ekstra detaljer når en grenseverdi krysses
+type ThresholdDetails struct {
+	Field         string  `json:"field"`
+	Operator      string  `json:"operator"`
+	Threshold     float64 `json:"threshold"`
+	MeasuredValue float64 `json:"measuredValue"`
+}
+
+// ThresholdPayload er formatet som sendes for THRESHOLD-hendelser
+type ThresholdPayload struct {
+	WebhookPayload
+	Details ThresholdDetails `json:"details"`
+}
