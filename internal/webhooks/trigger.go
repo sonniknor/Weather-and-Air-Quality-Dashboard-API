@@ -22,13 +22,6 @@ func TriggerNotifications(db *firestore.Client, dash *models.Dashboard) {
 	iter := db.Collection("notifications").Where("country", "==", dash.IsoCode).Documents(ctx)
 	defer iter.Stop()
 
-	// Gjør dashboardet om til JSON, for dette er meldingen vi skal sende
-	payloadBytes, err := json.Marshal(dash)
-	if err != nil {
-		log.Printf("Webhook error: Could not make dashboard to JSON: %v", err)
-		return
-	}
-
 	// 2. Gå gjennom alle webhooks
 	for {
 		doc, err := iter.Next()
@@ -38,12 +31,85 @@ func TriggerNotifications(db *firestore.Client, dash *models.Dashboard) {
 
 		var notif models.Notification
 		doc.DataTo(&notif)
+		notif.ID = doc.Ref.ID
 
-		log.Printf("Sender webhook til %s for land %s", notif.URL, dash.IsoCode)
+		// Filtrer på land (hvis webhooken har et spesifikt land, må det matche)
+		if notif.Country != "" && notif.Country != dash.IsoCode {
+			continue
+		}
 
-		// Fyr av meldingen i en egen "goroutine" (tråd)
-		go sendWebhook(notif.URL, payloadBytes)
+		currentTime := time.Now().Format("20060102 15:04")
+
+		// 1. Håndter INVOKE-hendelse (Utløses hver gang noen henter dashboardet)
+		if notif.Event == "INVOKE" {
+			payload := models.WebhookPayload{
+				ID:      notif.ID,
+				Country: dash.IsoCode,
+				Event:   "INVOKE",
+				Time:    currentTime,
+			}
+			payloadBytes, _ := json.Marshal(payload)
+			go sendWebhook(notif.URL, payloadBytes)
+		}
+
+		// 2. Håndter THRESHOLD-hendelse (Utløses bare hvis data krysser grensen)
+		if notif.Event == "THRESHOLD" && notif.Threshold != nil {
+			measuredValue, exists := getFieldValue(dash, notif.Threshold.Field)
+
+			if exists && isThresholdCrossed(measuredValue, notif.Threshold.Operator, notif.Threshold.Value) {
+				payload := models.ThresholdPayload{
+					WebhookPayload: models.WebhookPayload{
+						ID:      notif.ID,
+						Country: dash.IsoCode,
+						Event:   "THRESHOLD",
+						Time:    currentTime,
+					},
+					Details: models.ThresholdDetails{
+						Field:         notif.Threshold.Field,
+						Operator:      notif.Threshold.Operator,
+						Threshold:     notif.Threshold.Value,
+						MeasuredValue: measuredValue,
+					},
+				}
+				payloadBytes, _ := json.Marshal(payload)
+				go sendWebhook(notif.URL, payloadBytes)
+			}
+		}
 	}
+}
+
+// Hjelpefunksjon for å trekke ut riktig tall fra dashboardet basert på feltnavn
+func getFieldValue(dash *models.Dashboard, field string) (float64, bool) {
+	switch field {
+	case "temperature":
+		if dash.Features.Temperature != nil {
+			return *dash.Features.Temperature, true
+		}
+	case "precipitation":
+		if dash.Features.Precipitation != nil {
+			return *dash.Features.Precipitation, true
+		}
+	case "pm25":
+		if dash.Features.AirQuality != nil {
+			return dash.Features.AirQuality.Pm25, true
+		}
+	case "pm10":
+		if dash.Features.AirQuality != nil {
+			return dash.Features.AirQuality.Pm10, true
+		}
+	}
+	return 0, false
+}
+
+// Hjelpefunksjon for å sjekke om verdien krysser grensen
+func isThresholdCrossed(measured float64, operator string, threshold float64) bool {
+	if operator == ">" {
+		return measured > threshold
+	} else if operator == "<" {
+		return measured < threshold
+	}
+	// Advanced task sier du kan støtte >= osv., det kan legges til her!
+	return false
 }
 
 func sendWebhook(url string, payload []byte) {
