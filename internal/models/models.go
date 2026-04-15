@@ -52,7 +52,16 @@ type CoordinatesData struct {
 
 // Notification representerer en registrert webhook
 type Notification struct {
-	ID      string `json:"id" firestore:"id"`
-	URL     string `json:"url" firestore:"url"`         // URL-en vi skal sende data til
-	Country string `json:"country" firestore:"country"` // ISO-koden til landet de vil overvåke
+	ID        string     `json:"id" firestore:"id"`
+	URL       string     `json:"url" firestore:"url"`         // URL-en vi skal sende data til
+	Country   string     `json:"country" firestore:"country"` // ISO-koden til landet de vil overvåke
+	Event     string     `json:"event" firestore:"event"`     // REGISTER, CHANGE, DELETE, INVOKE, THRESHOLD
+	Threshold *Threshold `json:"threshold,omitempty" firestore:"threshold,omitempty"`
+}
+
+// Threshold inneholder data for en grenseverdi
+type Threshold struct {
+	Field    string  `json:"field" firestore:"field"`
+	Operator string  `json:"operator" firestore:"operator"`
+	Value    float64 `json:"value" firestore:"value"`
 }
