@@ -1,7 +1,9 @@
 package api
 
 import (
+	"assignment-2/internal/models"
 	"cloud.google.com/go/firestore"
+	"context"
 )
 
 type Handler struct {
@@ -13,11 +15,6 @@ type Handler struct {
 const (
 	RegistrationsCollection = "registrations"
 	NotificationsCollection = "notifications"
-)
-
-import (
-"context"
-"assignment-2/internal/models"
 )
 
 // Const for cache-samlingen (legg denne sammen med de andre konstantene i handlers.go)
