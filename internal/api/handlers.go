@@ -17,7 +17,7 @@ const (
 	NotificationsCollection = "notifications"
 )
 
-// Const for cache-samlingen (legg denne sammen med de andre konstantene i handlers.go)
+// Const for cache-samlingen
 const DashboardsCollection = "dashboards"
 
 // GetDashboardCache prøver å hente et lagret dashboard fra Firestore
