@@ -105,14 +105,14 @@ The service is fully containerized for deployment.
 
 ## ⚠️ Known Issues and Limitations
 * **OpenAQ Rate Limits**: Without an API key, OpenAQ v3 may return `HTTP 429 Too Many Requests`.
-* We handle this via partial failure handling by returning an "unknown" status for air quality 
-* rather than crashing the request.
+We handle this via partial failure handling by returning an "unknown" status for air quality 
+rather than crashing the request.
 * **Hardcoded Upstream IPs**: Per assignment requirements, RestCountries and Currency APIs are
-* hardcoded to `129.241.150.113`. Outages at these IPs will directly affect dashboard availability.
+hardcoded to `129.241.150.113`. Outages at these IPs will directly affect dashboard availability.
 * **Webhook Threshold Edge Case**: If a user registers a `THRESHOLD` webhook for a field (e.g., `pm25`)
-* that is disabled (`false`) in the corresponding dashboard configuration, the registration is accepted
-* by the API. However, the webhook will never fire, as the data is not fetched or evaluated during
-* dashboard generation.
+that is disabled (`false`) in the corresponding dashboard configuration, the registration is accepted
+by the API. However, the webhook will never fire, as the data is not fetched or evaluated during
+dashboard generation.
 
 ---
 
