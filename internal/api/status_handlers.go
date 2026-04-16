@@ -7,6 +7,13 @@ import (
 	"time"
 )
 
+var (
+	RestCountriesStatusURL = "http://129.241.150.113:8080/v3.1/all?fields=name"
+	MeteoStatusURL         = "https://api.open-meteo.com/v1/forecast?latitude=52.52&longitude=13.41&current_weather=true"
+	CurrencyStatusURL      = "http://129.241.150.113:9090/currency/EUR"
+	OpenAQStatusURL        = "https://api.openaq.org/v3/locations?limit=1"
+)
+
 // StatusResponse definerer hva /status/ skal returnere
 type StatusResponse struct {
 	RestCountriesAPI int    `json:"restcountriesapi"`
@@ -25,28 +32,28 @@ func (h *Handler) HandleGetStatus(w http.ResponseWriter, r *http.Request) {
 
 	// Sjekk RestCountries (lokalt hostet)
 	rcStatus := http.StatusInternalServerError
-	if resp, err := client.Get("http://129.241.150.113:8080/v3.1/all?fields=name"); err == nil {
+	if resp, err := client.Get(RestCountriesStatusURL); err == nil {
 		rcStatus = resp.StatusCode
 		resp.Body.Close()
 	}
 
 	// Sjekk Open-Meteo
 	meteoStatus := http.StatusInternalServerError
-	if resp, err := client.Get("https://api.open-meteo.com/v1/forecast?latitude=52.52&longitude=13.41&current_weather=true"); err == nil {
+	if resp, err := client.Get(MeteoStatusURL); err == nil {
 		meteoStatus = resp.StatusCode
 		resp.Body.Close()
 	}
 
 	// Sjekk Currency (lokalt hostet)
 	currStatus := http.StatusInternalServerError
-	if resp, err := client.Get("http://129.241.150.113:9090/currency/EUR"); err == nil {
+	if resp, err := client.Get(CurrencyStatusURL); err == nil {
 		currStatus = resp.StatusCode
 		resp.Body.Close()
 	}
 
 	// Sjekk OpenAQ
 	openaqStatus := http.StatusInternalServerError
-	req, err := http.NewRequest("GET", "https://api.openaq.org/v3/locations?limit=1", nil)
+	req, err := http.NewRequest("GET", OpenAQStatusURL, nil)
 	if err == nil {
 		// Hent nøkkel fra miljøvariabel
 		apiKey := os.Getenv("OPENAQ_API_KEY")
