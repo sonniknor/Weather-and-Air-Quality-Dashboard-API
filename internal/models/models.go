@@ -87,3 +87,13 @@ type ThresholdPayload struct {
 	WebhookPayload
 	Details ThresholdDetails `json:"details"`
 }
+
+// StatusResponse definerer hva /status/ skal returnere
+type StatusResponse struct {
+	RestCountriesAPI int    `json:"restcountriesapi"`
+	MeteoAPI         int    `json:"meteoapi"`
+	CurrencyAPI      int    `json:"currencyapi"`
+	OpenAQAPI        int    `json:"openaq_api"`
+	Version          string `json:"version"`
+	Uptime           int64  `json:"uptime"`
+}

@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"os"
 	"time"
+
+	"assignment-2/internal/models"
 )
 
 var (
@@ -13,16 +15,6 @@ var (
 	CurrencyStatusURL      = "http://129.241.150.113:9090/currency/EUR"
 	OpenAQStatusURL        = "https://api.openaq.org/v3/locations?limit=1"
 )
-
-// StatusResponse definerer hva /status/ skal returnere
-type StatusResponse struct {
-	RestCountriesAPI int    `json:"restcountriesapi"`
-	MeteoAPI         int    `json:"meteoapi"`
-	CurrencyAPI      int    `json:"currencyapi"`
-	OpenAQAPI        int    `json:"openaq_api"`
-	Version          string `json:"version"`
-	Uptime           int64  `json:"uptime"`
-}
 
 var startTime = time.Now()
 
@@ -68,7 +60,7 @@ func (h *Handler) HandleGetStatus(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	status := StatusResponse{
+	status := models.StatusResponse{
 		RestCountriesAPI: rcStatus,
 		MeteoAPI:         meteoStatus,
 		CurrencyAPI:      currStatus,
