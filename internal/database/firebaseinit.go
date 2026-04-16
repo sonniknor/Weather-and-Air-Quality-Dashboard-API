@@ -35,7 +35,13 @@ func GetFirebaseClient() (*firestore.Client, error) {
 	if credData != "" {
 		sa = option.WithCredentialsJSON([]byte(credData))
 	} else {
-		sa = option.WithCredentialsFile("./service-account.json")
+		// Sjekker om filen ligger i rotmappen (Når du kjører main.go)
+		if _, err := os.Stat("./service-account.json"); err == nil {
+			sa = option.WithCredentialsFile("./service-account.json")
+		} else {
+			// Kjører test og credentials ligger to mapper opp
+			sa = option.WithCredentialsFile("../../service-account.json")
+		}
 	}
 
 	app, err := firebase.NewApp(ctx, nil, sa)
