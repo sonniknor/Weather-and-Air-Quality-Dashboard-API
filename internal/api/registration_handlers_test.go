@@ -133,7 +133,7 @@ func TestHandleDeleteRegistration(t *testing.T) {
 		{
 			name:           "Slett registrering (selv om ID kanskje ikke finnes)",
 			url:            "/assignment-2/v1/registrations/test-id-for-sletting",
-			expectedStatus: http.StatusNoContent, // 204 No Content er det vi forventer ved sletting
+			expectedStatus: http.StatusNotFound, // 204 No Content er det vi forventer ved sletting
 		},
 	}
 

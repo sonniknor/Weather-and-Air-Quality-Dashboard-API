@@ -4,13 +4,22 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+
+	"assignment-2/internal/database"
 )
 
 func TestHandleGetStatus(t *testing.T) {
-	// 1. Sett opp handleren (trenger ikke DB for status)
-	h := &Handler{}
+	// Koble til databasen!
+	db, err := database.GetFirebaseClient()
+	if err != nil {
+		t.Fatalf("Klarte ikke koble til Firestore for test: %v", err)
+	}
+	defer db.Close()
 
-	// 2. Table-driven test-caser
+	// Gi databasen til handleren
+	h := &Handler{DB: db}
+
+	// Table-driven test-caser
 	tests := []struct {
 		name           string
 		method         string
