@@ -20,14 +20,12 @@ func (h *Handler) HandleGetDashboard(w http.ResponseWriter, r *http.Request) {
 	// --- 1. SJEKK CACHE FØRST ---
 	cachedDash, err := h.GetDashboardCache(ctx, id)
 	if err == nil {
-		// Vi fant en cache! Er den fersk nok? (La oss si 60 minutter)
-		// Merk: Formatet må matche det dere lagrer ("20060102 15:04")
 		cacheTime, parseErr := time.Parse("20060102 15:04", cachedDash.LastRetrieval)
 		if parseErr == nil && time.Since(cacheTime) < 60*time.Minute {
 			log.Printf("Bruker cachet dashboard for registrering %s", id)
 			w.Header().Set("Content-Type", "application/json")
 			json.NewEncoder(w).Encode(cachedDash)
-			return // AVSLUTT HER! Vi sparte nettopp 4 API-kall!
+			return
 		}
 	}
 
