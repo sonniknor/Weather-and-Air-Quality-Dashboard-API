@@ -144,8 +144,6 @@ func (h *Handler) HandlePutRegistration(w http.ResponseWriter, r *http.Request) 
 	reg.LastChange = time.Now().Format("20060102 15:04")
 
 	// I Firestore overskriver Set() hele dokumentet hvis det finnes.
-	// Oppgaven din sier vanligvis ingenting om at PUT skal returnere en feil hvis den *ikke* finnes,
-	// men standard oppførsel for REST APIer med PUT er å erstatte ressursen på den gitte ID-en.
 	_, err := h.DB.Collection(RegistrationsCollection).Doc(id).Set(ctx, reg)
 	if err != nil {
 		log.Printf("Feil ved oppdatering av dokument %s: %v", id, err)
