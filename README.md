@@ -99,7 +99,7 @@ The service is fully containerized for deployment.
     docker build -t envdash .
 
     # Run the container locally (injecting environment variables)
-    docker run -p 8080:8080 -e OPENAQ_API_KEY="your_api_key_here" envdash
+    docker run -p 8080:8080 -e PORT=8080 -e OPENAQ_API_KEY="private_key" -e FIREBASE_CREDENTIALS="$(cat firebase_credential_file)" envdash-server
 
 ---
 
