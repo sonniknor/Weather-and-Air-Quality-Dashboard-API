@@ -116,3 +116,37 @@ func TestHandleGetAllRegistrations(t *testing.T) {
 		})
 	}
 }
+
+func TestHandleDeleteRegistration(t *testing.T) {
+	db, _ := database.GetFirebaseClient()
+	defer db.Close()
+	h := &Handler{DB: db}
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("DELETE /assignment-2/v1/registrations/{id}", h.HandleDeleteRegistration)
+
+	tests := []struct {
+		name           string
+		url            string
+		expectedStatus int
+	}{
+		{
+			name:           "Slett registrering (selv om ID kanskje ikke finnes)",
+			url:            "/assignment-2/v1/registrations/test-id-for-sletting",
+			expectedStatus: http.StatusNoContent, // 204 No Content er det vi forventer ved sletting
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			req := httptest.NewRequest("DELETE", tc.url, nil)
+			rr := httptest.NewRecorder()
+
+			mux.ServeHTTP(rr, req)
+
+			if rr.Code != tc.expectedStatus {
+				t.Errorf("Forventet %d, fikk %d", tc.expectedStatus, rr.Code)
+			}
+		})
+	}
+}
