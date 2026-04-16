@@ -20,10 +20,10 @@ The application is configured via environment variables:
 * `OPENAQ_API_KEY`: API key for OpenAQ v3 (recommended to avoid 429 errors).
 
 ### How to Run Locally
-1. Place your `service-account.json` in the project root.
+1. Place your firebase credential file in the project root.
 2. Run the application:
 
-   go run cmd/server/main.go
+   `go run cmd/server/main.go`
 
 ---
 
