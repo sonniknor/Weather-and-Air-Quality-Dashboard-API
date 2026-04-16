@@ -150,3 +150,50 @@ func TestHandleDeleteRegistration(t *testing.T) {
 		})
 	}
 }
+
+func TestHandlePutRegistration(t *testing.T) {
+	db, err := database.GetFirebaseClient()
+	if err != nil {
+		t.Fatalf("Klarte ikke koble til Firestore for test: %v", err)
+	}
+	defer db.Close()
+	h := &Handler{DB: db}
+
+	// Vi trenger Mux fordi vi bruker {id} i URL-en
+	mux := http.NewServeMux()
+	mux.HandleFunc("PUT /assignment-2/v1/registrations/{id}", h.HandlePutRegistration)
+
+	tests := []struct {
+		name           string
+		url            string
+		payload        []byte
+		expectedStatus int
+	}{
+		{
+			name:           "Oppdater en registrering vellykket",
+			url:            "/assignment-2/v1/registrations/test-id-for-put-123",
+			payload:        []byte(`{"isoCode": "DK", "features": {"temperature": false}}`),
+			expectedStatus: http.StatusNoContent, // 204 No Content forventes ved suksess
+		},
+		{
+			name:           "Ugyldig JSON format",
+			url:            "/assignment-2/v1/registrations/test-id-for-put-123",
+			payload:        []byte(`{"isoCode": "DK"`), // Mangler klammeparantes
+			expectedStatus: http.StatusBadRequest,      // 400 Bad Request
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			req := httptest.NewRequest("PUT", tc.url, bytes.NewBuffer(tc.payload))
+			req.Header.Set("Content-Type", "application/json")
+			rr := httptest.NewRecorder()
+
+			mux.ServeHTTP(rr, req)
+
+			if rr.Code != tc.expectedStatus {
+				t.Errorf("Forventet %d, fikk %d", tc.expectedStatus, rr.Code)
+			}
+		})
+	}
+}
