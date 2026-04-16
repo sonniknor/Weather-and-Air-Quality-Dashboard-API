@@ -10,7 +10,10 @@ import (
 )
 
 func TestHandlePostNotification(t *testing.T) {
-	db, _ := database.GetFirebaseClient()
+	db, err := database.GetFirebaseClient()
+	if err != nil {
+		t.Fatalf("Klarte ikke koble til Firestore for test: %v", err)
+	}
 	defer db.Close()
 	h := &Handler{DB: db}
 
