@@ -1,1 +1,89 @@
 package api
+
+import (
+	"bytes"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+
+	"assignment-2/internal/database"
+)
+
+func TestHandlePostRegistration(t *testing.T) {
+	// 1. Koble til ekte database
+	db, err := database.GetFirebaseClient()
+	if err != nil {
+		t.Fatalf("Klarte ikke koble til Firestore for test: %v", err)
+	}
+	defer db.Close()
+
+	h := &Handler{DB: db}
+
+	// 2. Tabell med test-caser
+	tests := []struct {
+		name           string
+		payload        []byte
+		expectedStatus int
+	}{
+		{
+			name:           "Gyldig registrering (Sverige)",
+			payload:        []byte(`{"isoCode": "SE", "features": {"temperature": true}}`),
+			expectedStatus: http.StatusCreated, // 201
+		},
+		{
+			name:           "Ugyldig JSON",
+			payload:        []byte(`{"isoCode": "SE"`), // Mangler klammeparantes
+			expectedStatus: http.StatusBadRequest,      // 400
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			req := httptest.NewRequest("POST", "/assignment-2/v1/registrations/", bytes.NewBuffer(tc.payload))
+			req.Header.Set("Content-Type", "application/json")
+			rr := httptest.NewRecorder()
+
+			h.HandlePostRegistration(rr, req)
+
+			if rr.Code != tc.expectedStatus {
+				t.Errorf("Test '%s' feilet: Forventet %d, fikk %d", tc.name, tc.expectedStatus, rr.Code)
+			}
+		})
+	}
+}
+
+func TestHandleGetRegistration(t *testing.T) {
+	db, _ := database.GetFirebaseClient()
+	defer db.Close()
+	h := &Handler{DB: db}
+
+	// OPPTIL GO 1.22: Vi må bruke Mux for at r.PathValue("id") skal fungere!
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /assignment-2/v1/registrations/{id}", h.HandleGetRegistration)
+
+	tests := []struct {
+		name           string
+		url            string
+		expectedStatus int
+	}{
+		{
+			name:           "Hent med ID som ikke finnes",
+			url:            "/assignment-2/v1/registrations/ugyldig-id-som-ikke-finnes-123",
+			expectedStatus: http.StatusNotFound, // 404
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			req := httptest.NewRequest("GET", tc.url, nil)
+			rr := httptest.NewRecorder()
+
+			// Vi sender forespørselen gjennom muxen i stedet for å kalle handleren direkte
+			mux.ServeHTTP(rr, req)
+
+			if rr.Code != tc.expectedStatus {
+				t.Errorf("Forventet %d, fikk %d", tc.expectedStatus, rr.Code)
+			}
+		})
+	}
+}
