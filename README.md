@@ -1,4 +1,4 @@
-# Assignment 2|PROG2005 - Weather & Air Quality Dashboard API
+# Assignment 2 | PROG2005 - Weather & Air Quality Dashboard API
 
 This project is a RESTful service written in Go that aggregates live data from multiple external
 APIs to provide users with configurable environmental and air quality dashboards. The service
