@@ -87,3 +87,32 @@ func TestHandleGetRegistration(t *testing.T) {
 		})
 	}
 }
+
+func TestHandleGetAllRegistrations(t *testing.T) {
+	db, _ := database.GetFirebaseClient()
+	defer db.Close()
+	h := &Handler{DB: db}
+
+	tests := []struct {
+		name           string
+		expectedStatus int
+	}{
+		{
+			name:           "Hent alle registreringer",
+			expectedStatus: http.StatusOK, // Forventer 200 OK
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			req := httptest.NewRequest("GET", "/assignment-2/v1/registrations/", nil)
+			rr := httptest.NewRecorder()
+
+			h.HandleGetAllRegistrations(rr, req)
+
+			if rr.Code != tc.expectedStatus {
+				t.Errorf("Forventet %d, fikk %d", tc.expectedStatus, rr.Code)
+			}
+		})
+	}
+}
