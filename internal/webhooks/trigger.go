@@ -13,13 +13,13 @@ import (
 	"cloud.google.com/go/firestore"
 )
 
-// TriggerNotifications sjekker om noen har abonnert på landet i dashboardet,
-// og sender dem en kopi av dataene hvis de har det.
+// TriggerNotifications sjekker om noen har abonnert på landet i dashboardet (INVOKE og THRESHOLD),
+// og sender dem en webhook hvis de har det.
 func TriggerNotifications(db *firestore.Client, dash *models.Dashboard) {
 	ctx := context.Background()
 
-	// 1. Hent ut ALLE notifications fra databasen
-	iter := db.Collection("notifications").Where("country", "==", dash.IsoCode).Documents(ctx)
+	// 1. Hent ut ALLE notifications fra databasen (uten Where, slik at land="" også blir med)
+	iter := db.Collection("notifications").Documents(ctx)
 	defer iter.Stop()
 
 	// 2. Gå gjennom alle webhooks
@@ -33,7 +33,7 @@ func TriggerNotifications(db *firestore.Client, dash *models.Dashboard) {
 		doc.DataTo(&notif)
 		notif.ID = doc.Ref.ID
 
-		// Filtrer på land (hvis webhooken har et spesifikt land, må det matche)
+		// Filtrer på land (hvis webhooken har et spesifikt land)
 		if notif.Country != "" && notif.Country != dash.IsoCode {
 			continue
 		}
@@ -74,6 +74,42 @@ func TriggerNotifications(db *firestore.Client, dash *models.Dashboard) {
 				payloadBytes, _ := json.Marshal(payload)
 				go sendWebhook(notif.URL, payloadBytes)
 			}
+		}
+	}
+}
+
+// TriggerLifecycleEvent håndterer hendelser som REGISTER, CHANGE og DELETE
+// Denne kalles fra registration_handlers.go når en registrering endres.
+func TriggerLifecycleEvent(db *firestore.Client, countryCode string, eventType string) {
+	ctx := context.Background()
+	iter := db.Collection("notifications").Documents(ctx)
+	defer iter.Stop()
+
+	for {
+		doc, err := iter.Next()
+		if err != nil {
+			break
+		}
+
+		var notif models.Notification
+		doc.DataTo(&notif)
+		notif.ID = doc.Ref.ID
+
+		// Sjekk om webhooken bryr seg om dette landet (tomt land = gjelder alle land)
+		if notif.Country != "" && notif.Country != countryCode {
+			continue
+		}
+
+		// Hvis webhooken lytter etter akkurat denne hendelsen (REGISTER, CHANGE, DELETE)
+		if notif.Event == eventType {
+			payload := models.WebhookPayload{
+				ID:      notif.ID,
+				Country: countryCode,
+				Event:   eventType,
+				Time:    time.Now().Format("20060102 15:04"),
+			}
+			payloadBytes, _ := json.Marshal(payload)
+			go sendWebhook(notif.URL, payloadBytes)
 		}
 	}
 }

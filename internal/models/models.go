@@ -94,6 +94,8 @@ type StatusResponse struct {
 	MeteoAPI         int    `json:"meteoapi"`
 	CurrencyAPI      int    `json:"currencyapi"`
 	OpenAQAPI        int    `json:"openaq_api"`
+	NotificationDB   int    `json:"notification_db"`
+	Webhooks         int    `json:"webhooks"`
 	Version          string `json:"version"`
 	Uptime           int64  `json:"uptime"`
 }

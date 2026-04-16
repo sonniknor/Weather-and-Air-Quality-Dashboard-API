@@ -60,11 +60,23 @@ func (h *Handler) HandleGetStatus(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	dbStatus := http.StatusOK
+	webhookCount := 0
+	docs, err := h.DB.Collection("notifications").Documents(r.Context()).GetAll()
+	if err != nil {
+		dbStatus = http.StatusInternalServerError
+	} else {
+		webhookCount = len(docs)
+	}
+
+	// Returner status
 	status := models.StatusResponse{
 		RestCountriesAPI: rcStatus,
 		MeteoAPI:         meteoStatus,
 		CurrencyAPI:      currStatus,
 		OpenAQAPI:        openaqStatus,
+		NotificationDB:   dbStatus,     // NY
+		Webhooks:         webhookCount, // NY
 		Version:          "v1",
 		Uptime:           int64(time.Since(startTime).Seconds()),
 	}

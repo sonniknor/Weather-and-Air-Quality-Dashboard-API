@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"assignment-2/internal/models"
+	"assignment-2/internal/webhooks"
 )
 
 // HandlePostRegistration håndterer POST /envdash/v1/registrations/
@@ -39,6 +40,8 @@ func (h *Handler) HandlePostRegistration(w http.ResponseWriter, r *http.Request)
 
 	// Vi lagrer den nye databasen-ID-en i structen vår, slik at vi kan sende den tilbake til brukeren.
 	reg.ID = ref.ID
+
+	go webhooks.TriggerLifecycleEvent(h.DB, reg.IsoCode, "REGISTER")
 
 	// Forteller klienten som sendte forespørselen at de får JSON tilbake, og at alt gikk bra (201 Created).
 	w.Header().Set("Content-Type", "application/json")
@@ -150,6 +153,8 @@ func (h *Handler) HandlePutRegistration(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
+	go webhooks.TriggerLifecycleEvent(h.DB, reg.IsoCode, "CHANGE")
+
 	w.WriteHeader(http.StatusNoContent) // 204 betyr at det gikk bra, men vi returnerer ingen kropp
 }
 
@@ -158,13 +163,23 @@ func (h *Handler) HandleDeleteRegistration(w http.ResponseWriter, r *http.Reques
 	id := r.PathValue("id")
 	ctx := r.Context()
 
+	doc, err := h.DB.Collection(RegistrationsCollection).Doc(id).Get(ctx)
+	if err != nil {
+		http.Error(w, "Finner ikke registreringen", http.StatusNotFound)
+		return
+	}
+	var deletedReg models.Registration
+	doc.DataTo(&deletedReg)
+
 	// Sletter dokumentet fra databasen
-	_, err := h.DB.Collection(RegistrationsCollection).Doc(id).Delete(ctx)
+	_, err = h.DB.Collection(RegistrationsCollection).Doc(id).Delete(ctx)
 	if err != nil {
 		log.Printf("Feil ved sletting av dokument %s: %v", id, err)
 		http.Error(w, "Klarte ikke slette registreringen", http.StatusInternalServerError)
 		return
 	}
+
+	go webhooks.TriggerLifecycleEvent(h.DB, deletedReg.IsoCode, "DELETE")
 
 	log.Printf("Slettet registrering: %s", id)
 	w.WriteHeader(http.StatusNoContent) // 204 No Content er standard for vellykket DELETE
