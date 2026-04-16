@@ -75,8 +75,8 @@ func (h *Handler) HandleGetStatus(w http.ResponseWriter, r *http.Request) {
 		MeteoAPI:         meteoStatus,
 		CurrencyAPI:      currStatus,
 		OpenAQAPI:        openaqStatus,
-		NotificationDB:   dbStatus,     // NY
-		Webhooks:         webhookCount, // NY
+		NotificationDB:   dbStatus,
+		Webhooks:         webhookCount,
 		Version:          "v1",
 		Uptime:           int64(time.Since(startTime).Seconds()),
 	}

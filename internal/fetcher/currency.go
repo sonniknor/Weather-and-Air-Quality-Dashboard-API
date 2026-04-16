@@ -10,7 +10,6 @@ import (
 const currencyBaseURL = "http://129.241.150.113:9090/currency"
 
 // Antar et standard responsformat fra slike API-er, typisk {"rates": {"EUR": 0.9, ...}}
-// (Avhengig av nøyaktig struktur på APIet kan det hende dere må justere denne structen litt)
 type CurrencyResponse struct {
 	Rates map[string]float64 `json:"rates"`
 }

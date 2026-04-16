@@ -144,7 +144,6 @@ func isThresholdCrossed(measured float64, operator string, threshold float64) bo
 	} else if operator == "<" {
 		return measured < threshold
 	}
-	// Advanced task sier du kan støtte >= osv., det kan legges til her!
 	return false
 }
 
