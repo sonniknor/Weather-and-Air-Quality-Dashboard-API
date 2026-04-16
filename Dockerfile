@@ -24,7 +24,7 @@ RUN CGO_ENABLED=0 GOOS=linux go build -a -ldflags '-extldflags "-static"' -o ser
 # Vi bruker alpine i stedet for scratch for å få med SSL-sertifikater
 FROM alpine:latest
 
-LABEL maintainer="din@epost.no"
+LABEL maintainer="sonnikn@stud.ntnu.no"
 
 # Installerer sertifikater (Kreves for Firebase, Open-Meteo, OpenAQ etc.)
 RUN apk --no-cache add ca-certificates
